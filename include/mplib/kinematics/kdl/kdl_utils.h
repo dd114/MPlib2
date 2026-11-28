@@ -3,7 +3,8 @@
 #include <string>
 
 #include <kdl/tree.hpp>
-#include <urdf_model/types.h>
+
+#include "mplib/utils/urdf_types.h"
 
 namespace mplib::kinematics::kdl {
 

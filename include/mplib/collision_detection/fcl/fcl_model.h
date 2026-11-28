@@ -7,13 +7,13 @@
 
 #include <fcl/narrowphase/collision.h>
 #include <fcl/narrowphase/distance.h>
-#include <urdf_model/types.h>
 
 #include "mplib/collision_detection/collision_common.h"
 #include "mplib/collision_detection/collision_matrix.h"
 #include "mplib/collision_detection/fcl/collision_common.h"
 #include "mplib/macros/class_forward.h"
 #include "mplib/utils/pose.h"
+#include "mplib/utils/urdf_types.h"
 
 namespace mplib::collision_detection::fcl {
 

@@ -8,12 +8,12 @@
 #include <vector>
 
 #include <pinocchio/multibody/data.hpp>
-#include <urdf_model/types.h>
 
 #include "mplib/kinematics/pinocchio/types.h"
 #include "mplib/macros/class_forward.h"
 #include "mplib/types.h"
 #include "mplib/utils/pose.h"
+#include "mplib/utils/urdf_types.h"
 
 namespace mplib::kinematics::pinocchio {
 

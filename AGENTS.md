@@ -49,7 +49,7 @@ Do not regress these fixes when updating `CMakeLists.txt`, `pixi.toml`, or C++ s
 3. **Boost.MPL preprocessed headers**: Keep `BOOST_MPL_CFG_NO_PREPROCESSED_HEADERS` (and `COAL_DISABLE_HPP_FCL_WARNINGS`) on target `mp`. Pinocchio exports MPL list/vector limits of 30; without this macro, Boost 1.88+ breaks `boost::property_tree` / `boost::multi_index` in `fcl_model.cpp`.
 4. **System/conda `pybind11` before vendored submodule**: Keep `find_package(pybind11 CONFIG QUIET)` ahead of `third_party/pybind11`. The vendored v2.12.0-dev1 `pybind11` segfaults (`SIGSEGV` in `PyArray_CopyInto_`) under NumPy 2.x on Eigen conversions.
 5. **Pinocchio 3.x URDF visitor & frames**: `pinocchio::urdf::details::UrdfVisitorBase` is non-templated (`double`). Parse URDFs into `ModelTpl<double>` and `.cast<float>()` when `S == float`. Use `.parentJoint` and `.parentFrame` (not deprecated `.parent` / `.previousFrame`).
-6. **URDF headers**: Include `<urdf_model/types.h>`, not deprecated `<urdf_world/types.h>`.
+6. **URDF headers**: Include `"mplib/utils/urdf_types.h"` (which wraps `<urdf_model/types.h>` and declares `urdf::ModelInterfaceSharedPtr` for `urdfdom_headers < 2.0`) rather than deprecated `<urdf_world/types.h>`. (`urdfdom_headers 1.x` declared `ModelInterfaceSharedPtr` only in `<urdf_world/types.h>`, whereas `2.x` moved it to `<urdf_model/types.h>` and added a `#warning` to `<urdf_world/types.h>`.)
 
 ## Runtime, Stub & Style Conventions
 - `Pose.q` returns a **read-only** NumPy array to prevent silently discarded mutations; assign a new array to update orientation.
