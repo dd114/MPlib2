@@ -55,7 +55,9 @@ S distance(const FCLObjectPtr<S> &obj1, const FCLObjectPtr<S> &obj2,
       if (request.isSatisfied(result)) return result.min_distance;
 
       fcl::DistanceResult<S> tmp_result;
-      fcl::distance(shape1.get(), shape2.get(), request, tmp_result);
+      const auto safe_request =
+          detail::sanitizeDistanceRequest(shape1.get(), shape2.get(), request);
+      fcl::distance(shape1.get(), shape2.get(), safe_request, tmp_result);
 
       result.update(tmp_result);
     }

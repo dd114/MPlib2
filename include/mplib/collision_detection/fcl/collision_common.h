@@ -82,6 +82,36 @@ template <typename S>
 S distance(const FCLObjectPtr<S> &obj1, const FCLObjectPtr<S> &obj2,
            const fcl::DistanceRequest<S> &request, fcl::DistanceResult<S> &result);
 
+namespace detail {
+
+/**
+ * Work around an FCL 0.7.0 libccd narrowphase segfault when computing distance
+ * involving unbounded Plane or Halfspace geometries by falling back to GST_INDEP
+ * for those pairs while preserving the caller's solver for all other shapes.
+ */
+template <typename S>
+inline ::fcl::DistanceRequest<S> sanitizeDistanceRequest(
+    const ::fcl::CollisionObject<S> *obj1, const ::fcl::CollisionObject<S> *obj2,
+    const ::fcl::DistanceRequest<S> &request) {
+  if (request.gjk_solver_type == ::fcl::GST_LIBCCD && obj1 && obj2) {
+    const auto g1 = obj1->collisionGeometry();
+    const auto g2 = obj2->collisionGeometry();
+    if (g1 && g2) {
+      const auto t1 = g1->getNodeType();
+      const auto t2 = g2->getNodeType();
+      if (t1 == ::fcl::GEOM_PLANE || t1 == ::fcl::GEOM_HALFSPACE ||
+          t2 == ::fcl::GEOM_PLANE || t2 == ::fcl::GEOM_HALFSPACE) {
+        auto safe_request = request;
+        safe_request.gjk_solver_type = ::fcl::GST_INDEP;
+        return safe_request;
+      }
+    }
+  }
+  return request;
+}
+
+}  // namespace detail
+
 // Explicit Template Instantiation Declaration =========================================
 #define DECLARE_TEMPLATE_FCL_COMMON(S)                                           \
   extern template struct FCLObject<S>;                                           \
