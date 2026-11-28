@@ -4,6 +4,20 @@ All notable changes to MPlib2 are documented in this file.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-11-29
+
+Maintenance release adding Python 3.13 and 3.14 support, targeted bug fixes, CI/release workflow hardening, and an out-of-the-box README quickstart.
+
+### Bug fixes
+- **`Planner.plan_pose`:** Pad move-group-sized `current_qpos` before clipping against full-robot joint limits when `fix_joint_limits=True` (matching `plan_qpos`), preventing NumPy broadcast `ValueError` mismatches.
+- **FCL `distance()` with `Plane`/`Halfspace`:** Guard FCL 0.7.0 `GST_LIBCCD` distance queries involving unbounded `Plane` or `Halfspace` geometries with a targeted fallback to `GST_INDEP` across both Python `fcl.distance()` and C++ `FCLModel`/`PlanningWorld` distance methods, fixing a `SIGSEGV` while preserving `GST_LIBCCD` signed-distance behavior for overlapping bounded shapes.
+- **Tests & lint config:** Replaced the skipped SAPIEN scaled-mesh stub test with mock-based unit tests directly exercising `SapienPlanningWorld.convert_physx_component` for scaled convex and triangle meshes, and fixed `ruff` `per-file-ignores` paths for `mplib/pymp/planning/ompl.pyi` and `mplib/pymp/kinematics/pinocchio.pyi`.
+
+### Packaging, CI, and documentation
+- **Python 3.13 & 3.14:** Added `cp313` and `cp314` `manylinux_2_28` `x86_64` wheels (excluding free-threaded `cp*t-*` builds) and `py313`/`py314` Pixi CI environments.
+- **Release & CI hygiene:** Replaced substring prerelease checks in `build_and_publish.yml` with strict PEP 440 tag classification, expanded wheel smoke tests to cover all built CPython versions (`python:3.10-slim`â€“`3.14-slim` plus `ubuntu:22.04`), and upgraded GitHub Actions to Node 24 releases.
+- **Documentation:** Updated the README Quickstart to a self-contained primitive-geometry 6-DoF arm example that runs immediately after `pip install mplib2` (retaining the Franka Panda repo example below).
+
 ## [0.3.0] - 2026-11-28
 
 First release of **MPlib2**, a maintained fork of [haosulab/MPlib](https://github.com/haosulab/MPlib) branched from upstream `main` (`5225ea5`). The PyPI distribution is `mplib2`, while the Python import remains `mplib`.
@@ -29,5 +43,6 @@ Prebuilt wheels are published for Linux `x86_64` (`manylinux_2_28`, Python 3.10â
 - `libclang` is no longer required when building from source.
 - Type stubs (`mplib.pymp`) are included in wheels and source distributions.
 
-[Unreleased]: https://github.com/dd114/MPlib2/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/dd114/MPlib2/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/dd114/MPlib2/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/dd114/MPlib2/compare/5225ea5...v0.3.0

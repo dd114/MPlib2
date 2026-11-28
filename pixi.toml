@@ -3,7 +3,7 @@ authors = ["Albert Khalikov <al.ry.ri@gmail.com>"]
 channels = ["conda-forge"]
 name = "MPlib2"
 platforms = ["linux-64"]
-version = "0.3.0"
+version = "0.3.1"
 
 [tasks]
 test = "pytest tests"
