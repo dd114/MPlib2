@@ -1,0 +1,61 @@
+name: Bug report
+description: Report a bug, crash, or build/installation issue in MPlib2
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue. Including your environment versions and a minimal reproduction script (or URDF snippet) helps diagnose C++/URDF/NumPy issues quickly.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected to happen.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install_method
+    attributes:
+      label: Installation method
+      options:
+        - PyPI wheel (`pip install mplib2`)
+        - Pixi environment (`pixi install`)
+        - Source / editable install (`pip install -e .`)
+        - Other (please specify below)
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: |
+        Paste the output of:
+        `python -c "import platform, sys, numpy as np, mplib; print('mplib2:', mplib.__version__, 'python:', sys.version.split()[0], 'numpy:', np.__version__, 'platform:', platform.platform())"`
+        (If import fails, report your Python, NumPy, OS/arch, and compiler versions manually. Also include your `sapien` version if relevant.)
+      placeholder: |
+        mplib2: 0.3.0
+        python: 3.12.x
+        numpy: 2.x.x
+        platform: Linux-x86_64-...
+        sapien: (if applicable)
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Provide a minimal Python script (and URDF/SRDF snippet or robot description if relevant) that reproduces the issue.
+      render: python
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output / traceback
+      description: Paste any relevant traceback, C++ error message, or build log.
+      render: shell

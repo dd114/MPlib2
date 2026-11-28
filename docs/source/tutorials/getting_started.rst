@@ -10,15 +10,17 @@ Installation
 
 ``mplib`` is a lightweight python package that includes common functionalities for motion planning. You can use ``mplib`` to plan a collision-free trajectory for a robot, calculate inverse kinematics, and take point cloud observation as an environment model. Unlike `MoveIt <https://moveit.ros.org/>`_, ``mplib`` is decoupled from ROS, and it's easy to set up and use with simple python APIs.
 
-Please use pip to install ``mplib``:
+Please use pip to install ``mplib2`` (the Python import module remains ``mplib``):
 
 .. code:: bash
 
-    pip install mplib
+    pip install mplib2
 
-Supported Python versions: 3.6+
+If you previously installed upstream ``mplib``, uninstall it first (``pip uninstall -y mplib``) so the two distributions do not shadow each other.
 
-Supported operating system: Ubuntu 18.04+
+Supported Python versions: 3.10–3.12 (``>= 3.10``)
+
+Prebuilt wheels: Linux ``x86_64`` (``manylinux_2_28``). Other platforms must build from source.
 
 
 Planner Configuration

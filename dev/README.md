@@ -1,137 +1,73 @@
 # Developer Notes
 
-## Getting Started
+This document covers wheel building, Docker images, CI/CD, and release workflows for MPlib2. For day-to-day local development with Pixi, testing, and code style, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-We have provided a docker image [`kolinguo/mplib-build`](https://hub.docker.com/r/kolinguo/mplib-build) based on
-`quay.io/pypa/manylinux2014_x86_64` base image, to compile and package the library.
-Most dependencies have been installed.
-The docker file can be found [here](../docker/Dockerfile).
+## Wheel Build Image & Local Wheel Builds
 
-To building python wheels, run `./dev/build_wheels.sh --py 310`  
-This will create a docker container from [`kolinguo/mplib-build`](https://hub.docker.com/r/kolinguo/mplib-build)
-and use it to build wheel for the specified python version.  
-The wheel will be generated in the `wheelhouse/` and the generated pybind11 docstring
-will be in [`./pybind/docstring/`](../pybind/docstring/).
+Prebuilt Linux wheels are built using the Docker image [`ghcr.io/dd114/mplib2-build:manylinux_2_28_x86_64`](https://github.com/dd114/MPlib2/pkgs/container/mplib2-build), defined in [docker/Dockerfile](../docker/Dockerfile) on top of `quay.io/pypa/manylinux_2_28_x86_64` (Eigen 3.4, Boost 1.88, libccd 2.1, OctoMap 1.10, FCL 0.7, OMPL 1.7, Pinocchio 3.9, Assimp 5.4, Orocos-KDL 1.5, URDFDOM 4.0).
 
-If you want to start the documentation webserver, run `./dev/start_doc_webserver.sh`
+To build wheels locally with Docker:
 
-If you want to start a docker container for debugging, run `./dev/docker_setup.sh`
+```bash
+# Build a single Python version (310, 311, or 312)
+./dev/build_wheels.sh --py 312
 
-### Versioning & Release Process
-Currently, the project is setup to use [`setuptools-git-versioning`](https://setuptools-git-versioning.readthedocs.io/en/v1.13.5/schemas/tag/tag_release.html)
-which automatically sets the python package version based on the latest tag.
-This means that there's no need to manually update the package version in `pyproject.toml` or `setup.py`.
+# Or build all supported Python versions (310, 311, 312)
+./dev/build_wheels.sh --py all
+```
 
-If there are no tags in the current branch, the package version will be determined based on the
-[VERSION](VERSION) file.
+Repaired wheels are written to `wheelhouse/`. Set `MPLIB_BUILD_IMAGE` to override the default Docker image tag.
 
-#### Release Process
-* Tag commit in the `main` branch with the next release version (e.g., `v0.1.0`).
-  * When the tag is pushed, it triggers a GitHub action to build wheels
-  for all supported python versions and publish to PyPI.
-* Save the next release version (e.g., `v0.2.0`) in the [VERSION](VERSION) file.
+## Versioning & Release Process
 
-Future commits will trigger GitHub action to build nightly wheels with version `v0.2.0.dev{timestamp}+git.{sha}`.
+Package versions are derived automatically via [`setuptools-git-versioning`](https://setuptools-git-versioning.readthedocs.io/) from `v*` git tags and the fallback [VERSION](../VERSION) file (see `[tool.setuptools-git-versioning]` in [pyproject.toml](../pyproject.toml)).
 
-Please do not tag commits in any other branch other than `main`!
+### Cutting a Release
+1. Ensure `main` passes CI and update [VERSION](../VERSION) and [CHANGELOG.md](../CHANGELOG.md).
+2. Create and push an annotated tag on `main` (never tag non-`main` branches):
+   ```bash
+   git tag -a v0.3.1 -m "Release v0.3.1"
+   git push origin v0.3.1
+   ```
+3. Pushing a `v*` tag triggers [`.github/workflows/build_and_publish.yml`](../.github/workflows/build_and_publish.yml):
+   - Builds `cp310`, `cp311`, and `cp312` `manylinux_2_28` `x86_64` wheels with `cibuildwheel` and runs `pytest` inside the build container.
+   - Builds and validates the source distribution (`sdist`) with `twine check`.
+   - Smoke-tests wheels in clean `ubuntu:22.04` and `ubuntu:24.04` containers against both `numpy>=1.26,<2` and `numpy>=2`.
+   - Publishes via PyPI Trusted Publishing: prerelease tags containing `a`, `b`, or `rc` go to **TestPyPI**; release tags go to **PyPI**.
+   - You can also trigger the workflow manually via `workflow_dispatch` with `publish_target: none` or `testpypi`.
 
-### Code Editor Setup
+## GitHub Actions Workflows
 
-For Visual Studio Code, it is suggested to install extensions relevant to: C/C++, CMake.  
-You could add the following entries in the setting for convenience:
+- **[`ci.yml`](../.github/workflows/ci.yml)** (push/PR to `main`): runs Ruff lint/format checks, builds and validates the `sdist`, and runs the Pixi test matrix (`py310`, `py311`, `py312` on NumPy 2 plus `py310-np1` on NumPy 1.26) along with the C++ `test_articulated_model` binary.
+- **[`build_docker.yml`](../.github/workflows/build_docker.yml)** (changes to `docker/Dockerfile` or manual dispatch): builds and pushes `ghcr.io/dd114/mplib2-build:manylinux_2_28_x86_64` to GHCR on `main` (build-only on pull requests).
+- **[`build_and_publish.yml`](../.github/workflows/build_and_publish.yml)** (`v*` tags or manual dispatch): builds, verifies, and publishes wheels and `sdist`.
 
-- `"compileCommands": "${workspaceFolder}/build/compile_commands.json"`:
-parse include directories from cmake results
+## Editor Setup
 
-For other editors (*e.g.*, vim), use [`clangd`](https://clangd.llvm.org/design/compile-commands).  
-The `compile_commands.json` file can be generated with
-`CMAKE_EXPORT_COMPILE_COMMANDS=ON cmake ..`
+Generate `build/compile_commands.json` for `clangd` or VS Code (`C/C++`, `CMake`):
 
-## Develop locally (use without docker)
-
-### Dependencies
-
-1. Linear algebra library `Eigen3`, which one can find [here](https://eigen.tuxfamily.org/index.php?title=Main_Page) and install by following the instructions in the unzipped file called `INSTALL`. If one is on Ubuntu, one can also install it by `sudo apt install libeigen3-dev`.
-2. C++ extras library `Boost` by following the instructions [here](https://www.boost.org/doc/libs/1_76_0/more/getting_started/unix-variants.html). Similarly, Ubuntu users get a shortcut by `sudo apt install libboost-all-dev`.
-3. Collision detection `libccd`. Follow the guides [here](https://github.com/danfis/libccd#compile-and-install) or do `sudo apt install libccd-dev`.
-4. Open Motional Planning Library `ompl`. Install by following these [instructions](https://ompl.kavrakilab.org/installation.html). Ubuntu users can also do `sudo apt install libompl-dev`.
-5. Point cloud library `octomap`. Install from source [here](https://github.com/OctoMap/octomap.git). Ubuntu users can also do `sudo apt install liboctomap-dev`.
-6. Flexible Collision Library `fcl` (our [fork](https://github.com/haosulab/fcl)). This depends on `Eigen3` and `libccd`. Follow the instructions [here](https://github.com/haosulab/fcl/blob/master/INSTALL). (Note: you can also add in the faster hpp-fcl from [here](https://github.com/humanoid-path-planner/hpp-fcl/blob/devel/INSTALL))
-7. Asset import library `assimp`. Install instructions [here](https://github.com/assimp/assimp/blob/master/Build.md)
-8. URDF parser `urdfdom`. Clone from [this repo](https://github.com/ros/urdfdom) and do the usual cmake+make+make install. Ubuntu users can also do `sudo apt install liburdfdom-dev`.
-9. Rigid-body dynamics library `pinocchio`. Full installation instructions [here](https://stack-of-tasks.github.io/pinocchio/download.html). It's recommended if you install from source as other methods might not configure the paths well.
-10. Additional dynamics library `orocos_kdl`. Install by following the instructions [here](https://github.com/orocos/orocos_kinematics_dynamics/blob/master/orocos_kdl/INSTALL.md). Ubuntu users can also do `sudo apt install liborocos-kdl-dev`.
-
-### Compile
-
-One can compile the dynamic library by doing the following:
-
-1. `mkdir build && cd build`
-2. `cmake .. && make -j8`
-
-Depending on your python version, you will get a file called `pymp.cpython-310-x86_64-linux-gnu.so` or similar. This is directly importable in python by doing `import pymp`.
-
-To install the entire package along with python glue code, do `python3.[version] -m pip install .` inside the root directory of the project.
+```bash
+CMAKE_EXPORT_COMPILE_COMMANDS=ON pixi run pip install --no-build-isolation -e .
+```
 
 ## Docstring Generation from C++ Comments
-Based on [`pybind11_mkdoc`](https://github.com/pybind/pybind11_mkdoc), we created
-[`./dev/mkdoc.py`](./mkdoc.py) to automatically generate pybind11 docstrings from
-C++ code comments. In [`CMakeLists.txt`](../CMakeLists.txt), a custom target will run
-[`./dev/mkdoc.sh`](./mkdoc.sh) which calls `./dev/mkdoc.py` for all header files.
-The generated docstrings will be stored in [`./pybind/docstring/`](../pybind/docstring/).
 
-The expected C++ code comments should follow the [`doxygen`](https://doxygen.nl/manual/docblocks.html) format
-([an example header file](./test_mkdoc/mplib_sample/sample_header.h))
-and the generated pybind11 docstrings (which will be used to generate python docstrings)
-will be in Sphinx [`reStructuredText (reST)`](https://www.sphinx-doc.org/en/master/usage/restructuredtext/index.html) format.
+`GENERATE_DOCSTRINGS` is `OFF` by default in [CMakeLists.txt](../CMakeLists.txt), so `libclang` is not required for normal builds. If you need to regenerate `pybind/docstring/*.h` from Doxygen comments in `include/mplib/*.h`:
 
-To run on local environment, please install `python3 -m pip install libclang=={clang-version}`
-where the `clang-version` should match your local LLVM installation
-`/usr/lib/llvm-{ver}/lib/clang/{clang-version}/`.
+1. Install `libclang` matching your local LLVM version (`pip install libclang==<ver>`).
+2. Configure CMake with `-DGENERATE_DOCSTRINGS=ON` or run `./dev/mkdoc.sh`.
 
-## Stubs & Documentation Generation
+## Legacy Scripts
 
-To generate stubs and documentations, run [`./dev/generate_stubs.sh`](./generate_stubs.sh).
-By default it uses `python3.10` in docker image [`kolinguo/mplib-build`](https://hub.docker.com/r/kolinguo/mplib-build).
+`dev/generate_stubs.sh` and `dev/docker_setup.sh` are carried over from upstream MPlib and still reference the legacy `kolinguo/mplib-build` Docker image. Update or override their image configuration before using them.
 
-The script does the following:
-* Build a python wheel using [`./dev/build_wheels.sh`](./build_wheels.sh).
-* In a docker container, install the python wheel and
-use [`pybind11-stubgen`](https://github.com/sizmailov/pybind11-stubgen)
-to generate stubs.  
-Copy the generated stubs into [`mplib`](../mplib/).
-* In a docker container, install the python wheel and
-use [`pdoc`](https://pdoc.dev/docs/pdoc.html) to generate documentations.  
-Copy the generated docs into [`docs`](../docs/).
+## Code Formatting
 
-## GitHub Action CI/CD
-Currently, a GitHub action is setup to build / release / publish python wheels.
-Building wheels are done using [`cibuildwheel`](https://cibuildwheel.readthedocs.io/en/stable/#how-it-works).
-
-### Push to `main` branch
-This triggers building wheels for all supported python versions and
-creating a [nightly release](https://github.com/haosulab/MPlib/releases/tag/nightly)
-with the built wheels.
-
-### Push tag to branch
-This triggers building wheels for all supported python versions and
-publishing them to [MPlib PyPI](https://pypi.org/p/mplib/).
-
-## Code formatting
-* C++:
+- **C++**:
   ```bash
-  find ./include/ ./pybind/ ./src/ ! -path "*docstring*" \( -name "*.h" -o -name "*.cpp" -o -name "*.hpp" \) -exec clang-format -i {} \;
+  find ./include/ ./pybind/ ./src/ ! -path "*docstring*" \( -name "*.h" -o -name "*.cpp" -o -name "*.hpp" \) -exec clang-format -i {} +
   ```
-* Python:
+- **Python**:
   ```bash
   ruff check --select I --fix . && ruff format .
   ```
-
-## FAQ
-
-<details>
-<summary>ImportError: dynamic module does not define module export function</summary>
-
-Please check whether your extension file `*.so` has the same name as `PYBIND11_MODULE(*, m)`
-
-</details>
