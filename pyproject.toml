@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61.0", "setuptools-git-versioning<2", "numpy>=2.0"]
+requires = ["setuptools>=61.0", "setuptools-git-versioning<2", "pybind11>=2.13"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -48,8 +48,8 @@ Upstream = "https://github.com/haosulab/MPlib"
 enabled = true
 version_file = "VERSION"
 count_commits_from_version_file = true
-dev_template = "{tag}.dev{timestamp:%Y%m%d}+git.{sha}"
-dirty_template = "{tag}.dev{timestamp:%Y%m%d}+git.{sha}.dirty"
+dev_template = "{tag}.dev{timestamp:%Y%m%d%H%M}"
+dirty_template = "{tag}.dev{timestamp:%Y%m%d%H%M}+dirty"
 tag_filter = "v.*"
 
 [tool.ruff]
@@ -138,14 +138,12 @@ ignore = [
 docstring-code-format = true
 
 [tool.cibuildwheel]
+build = ["cp310-*", "cp311-*", "cp312-*"]
 skip = ["*-musllinux_*", "pp*"]
 build-frontend = "build"
-manylinux-x86_64-image = "kolinguo/mplib-build:latest"
-container-engine = { name = "docker", create-args = ["--rm"]}
-# only run tests on python3.10
-test-requires = ["trimesh", "transforms3d"]
-test-command = "python3.10 -m pip install sapien==3.0.0.dev2 && python3.10 -m unittest discover -s {project}/tests -v"
-test-skip = ["cp37-*", "cp38-*", "cp39-*", "cp311-*", "cp312-*"]
+manylinux-x86_64-image = "ghcr.io/dd114/mplib2-build:manylinux_2_28_x86_64"
+test-requires = ["pytest", "trimesh"]
+test-command = "pytest {project}/tests"
 
 [tool.cibuildwheel.linux]
-archs = ["x86_64", "aarch64"]
+archs = ["x86_64"]
