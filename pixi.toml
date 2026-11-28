@@ -9,9 +9,9 @@ version = "0.3.0"
 test = "pytest tests"
 
 [dependencies]
-# Broadened from 3.10.* to >=3.10,<3.13: C++ dependencies (Pinocchio, OMPL, Boost)
-# on conda-forge provide co-installable builds for Python 3.10 through 3.12.
-python = ">=3.10,<3.13"
+# C++ dependencies (Pinocchio 3, OMPL 1.x, Boost 1.88) on conda-forge provide
+# co-installable builds for Python 3.10 through 3.14.
+python = ">=3.10,<3.15"
 # Broadened from >=26.2.1,<27 to allow any standard pip version.
 pip = "*"
 # Build tools
@@ -24,7 +24,7 @@ assimp = "*"
 libboost-devel = "*"
 eigen = "*"
 fcl = "*"
-ompl = "*"
+ompl = ">=1.5,<2"
 orocos-kdl = "*"
 pinocchio = ">=3,<4"
 urdfdom = "*"
@@ -50,9 +50,17 @@ python = "3.11.*"
 [feature.py312.dependencies]
 python = "3.12.*"
 
+[feature.py313.dependencies]
+python = "3.13.*"
+
+[feature.py314.dependencies]
+python = "3.14.*"
+
 [environments]
 default = { features = ["numpy2"], solve-group = "default" }
 py310 = { features = ["py310", "numpy2"] }
 py311 = { features = ["py311", "numpy2"] }
 py312 = { features = ["py312", "numpy2"] }
+py313 = { features = ["py313", "numpy2"] }
+py314 = { features = ["py314", "numpy2"] }
 py310-np1 = { features = ["py310", "numpy1"] }
