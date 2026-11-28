@@ -50,8 +50,8 @@ Upstream = "https://github.com/haosulab/MPlib"
 enabled = true
 version_file = "VERSION"
 count_commits_from_version_file = true
-dev_template = "{tag}.dev{timestamp:%Y%m%d%H%M}"
-dirty_template = "{tag}.dev{timestamp:%Y%m%d%H%M}+dirty"
+dev_template = "{tag}.post0.dev{timestamp:%Y%m%d%H%M}"
+dirty_template = "{tag}.post0.dev{timestamp:%Y%m%d%H%M}+dirty"
 tag_filter = "v.*"
 
 [tool.ruff]

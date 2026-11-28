@@ -15,7 +15,7 @@ Maintenance release adding Python 3.13 and 3.14 support, targeted bug fixes, CI/
 
 ### Packaging, CI, and documentation
 - **Python 3.13 & 3.14:** Added `cp313` and `cp314` `manylinux_2_28` `x86_64` wheels (excluding free-threaded `cp*t-*` builds) and `py313`/`py314` Pixi CI environments.
-- **Release & CI hygiene:** Replaced substring prerelease checks in `build_and_publish.yml` with strict PEP 440 tag classification, expanded wheel smoke tests to cover all built CPython versions (`python:3.10-slim`–`3.14-slim` plus `ubuntu:22.04`), and upgraded GitHub Actions to Node 24 releases.
+- **Release & CI hygiene:** Replaced substring prerelease checks in `build_and_publish.yml` with strict PEP 440 tag classification, switched untagged dev versions to PEP 440 `.post0.dev<timestamp>` so dev builds sort above the latest release, expanded wheel smoke tests to cover all built CPython versions (`python:3.10-slim`–`3.14-slim` plus `ubuntu:22.04`), and upgraded GitHub Actions to Node 24 releases.
 - **Documentation:** Updated the README Quickstart to a self-contained primitive-geometry 6-DoF arm example that runs immediately after `pip install mplib2` (retaining the Franka Panda repo example below).
 
 ## [0.3.0] - 2026-11-28

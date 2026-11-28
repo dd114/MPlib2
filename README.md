@@ -5,6 +5,7 @@
 </p>
 
 [![PyPI](https://img.shields.io/pypi/v/mplib2)](https://pypi.org/project/mplib2/)
+[![GitHub Release](https://img.shields.io/github/v/release/dd114/MPlib2)](https://github.com/dd114/MPlib2/releases)
 [![CI](https://github.com/dd114/MPlib2/actions/workflows/ci.yml/badge.svg)](https://github.com/dd114/MPlib2/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/pypi/pyversions/mplib2)](https://pypi.org/project/mplib2/)
 [![License](https://img.shields.io/github/license/dd114/MPlib2)](https://github.com/dd114/MPlib2/blob/main/LICENSE)
