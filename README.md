@@ -1,40 +1,40 @@
-# MPlib: a Lightweight Motion Planning Library
+# MPlib2: a Lightweight Motion Planning Library
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/haosulab/MPlib/main/docs/demo.gif">
+  <img src="https://raw.githubusercontent.com/dd114/MPlib2/main/docs/demo.gif">
 </p>
 
-[![PyPI - Version](https://img.shields.io/pypi/v/mplib)](https://pypi.org/project/mplib/)
-[![Downloads](https://static.pepy.tech/badge/mplib)](https://pepy.tech/project/mplib)
-[![Build python wheels](https://img.shields.io/github/actions/workflow/status/haosulab/MPlib/build_and_publish.yml)](https://github.com/haosulab/MPlib/releases/tag/nightly)
-[![Documentation](https://img.shields.io/readthedocs/motion-planning-lib)](https://motion-planning-lib.readthedocs.io/)
-[![License](https://img.shields.io/github/license/haosulab/MPlib)](https://github.com/haosulab/MPlib?tab=MIT-1-ov-file#readme)
+[![License](https://img.shields.io/github/license/dd114/MPlib2)](https://github.com/dd114/MPlib2/blob/main/LICENSE)
+[![Python](https://img.shields.io/badge/python-3.10%20|%203.11%20|%203.12-blue)](https://github.com/dd114/MPlib2)
+[![Upstream MPlib](https://img.shields.io/badge/fork%20of-haosulab%2FMPlib-lightgrey)](https://github.com/haosulab/MPlib)
 
-MPlib is a lightweight python package for motion planning,
-which is decoupled from ROS and is easy to set up.  
-With a few lines of python code, one can achieve most of the motion planning
-functionalities in robot manipulation.
+MPlib2 is an actively maintained standalone fork of [MPlib](https://github.com/haosulab/MPlib) — a lightweight Python motion planning library decoupled from ROS. It brings modern dependency compatibility (Python 3.10–3.12, NumPy 2, Pinocchio 3, Boost 1.88+, modern `pybind11`) and stability fixes while remaining a drop-in `import mplib` replacement for existing ManiSkill, SAPIEN, and MPlib codebases.
 
 ## Installation
 
 ### Standard Pip Installation
 
-Pre-built binary wheels support Linux x86_64 environments:
+The PyPI distribution name is `mplib2`, while the Python import module remains `mplib`:
 
 ```bash
-pip install mplib
+pip install mplib2
 ```
+
+> **Note (migrating from upstream `mplib`)**: Because `mplib2` provides the `mplib` Python module as a drop-in replacement, it cannot coexist with upstream `mplib` in the same environment. Uninstall upstream `mplib` first to avoid package shadowing:
+> ```bash
+> pip uninstall -y mplib && pip install mplib2
+> ```
 
 ### Building from Source & Editable Installation
 
 #### Prerequisites
 
-Building MPlib from source requires a C++17 compiler (`g++` or `clang++`), CMake (>= 3.18), Ninja, and C++ dependency libraries:
-- Eigen3 (>= 3.3)
-- Pinocchio (>= 3.0)
+Building MPlib2 from source requires Python >= 3.10, a C++17 compiler (`g++` or `clang++`), CMake (>= 3.12), Ninja, `pybind11` (>= 2.13, required for NumPy 2 compatibility), and C++ dependency libraries:
+- Eigen3 (>= 3.4.0)
+- Pinocchio (>= 3.0, < 4.0)
 - FCL / Coal
 - OMPL (>= 1.5)
-- Boost (>= 1.70: filesystem, serialization, system)
+- Boost (>= 1.70: `filesystem`; `system` linked conditionally if present)
 - Orocos-KDL
 - URDFDOM
 - Assimp
@@ -45,8 +45,8 @@ Building MPlib from source requires a C++17 compiler (`g++` or `clang++`), CMake
 
 ```bash
 # Clone the repository
-git clone https://github.com/haosulab/MPlib.git
-cd MPlib
+git clone https://github.com/dd114/MPlib2.git
+cd MPlib2
 
 # Install development environment and execute test suite
 pixi run pytest tests
@@ -58,7 +58,7 @@ Within an existing Conda or system environment providing the prerequisite C++ li
 
 ```bash
 # Install runtime Python dependencies
-pip install numpy toppra transforms3d
+pip install "numpy>=1.26" "toppra>=0.6.3" "transforms3d>=0.3.1"
 
 # Build C++ pybind11 extension in-place and install editable package
 pip install -e . --no-build-isolation
@@ -100,6 +100,7 @@ if result["status"] == "Success":
     print(f"Waypoints: {len(result['position'])}")
 ```
 
-## Documentation
+## Documentation & Attribution
 
-See the [tutorial and API reference](https://motion-planning-lib.readthedocs.io/latest/tutorials/getting_started.html) for detailed usage, scene collision objects, attached tools, and constrained motion planning.
+- Upstream API reference and tutorials (applicable to the `mplib` Python API): [motion-planning-lib.readthedocs.io](https://motion-planning-lib.readthedocs.io/latest/tutorials/getting_started.html)
+- Originally created by Hao Su's Lab, UC San Diego ([haosulab/MPlib](https://github.com/haosulab/MPlib)); maintained as MPlib2 at [dd114/MPlib2](https://github.com/dd114/MPlib2).
