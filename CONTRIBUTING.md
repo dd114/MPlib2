@@ -4,7 +4,7 @@ Thanks for your interest in contributing to MPlib2.
 
 ## Development Setup & Tests
 
-[Pixi](https://pixi.sh/) is the recommended way to develop locally. It installs the full C++ and Python toolchain (Python 3.10–3.12, NumPy 2, Pinocchio 3, OMPL, FCL, Boost, Orocos-KDL, URDFDOM, Assimp) from `conda-forge` and builds an editable install of `mplib2`.
+[Pixi](https://pixi.sh/) is the recommended way to develop locally. It installs the full C++ and Python toolchain (Python 3.10–3.14, NumPy 2, Pinocchio 3, OMPL, FCL, Boost, Orocos-KDL, URDFDOM, Assimp) from `conda-forge` and builds an editable install of `mplib2`.
 
 ```bash
 # Install dependencies and build editable extension
