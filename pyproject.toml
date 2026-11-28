@@ -1,12 +1,12 @@
 [build-system]
-requires = ["setuptools>=61.0", "setuptools-git-versioning<2", "numpy"]
+requires = ["setuptools>=61.0", "setuptools-git-versioning<2", "numpy>=2.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "mplib"
+name = "mplib2"
 dynamic = ["version"]
-dependencies = ["numpy", "toppra >= 0.6.3", "transforms3d >= 0.3.1"]
-requires-python = ">=3.8"
+dependencies = ["numpy>=1.26", "toppra>=0.6.3", "transforms3d>=0.3.1"]
+requires-python = ">=3.10"
 authors = [
   {name="Minghua Liu", email = "minghua@ucsd.edu"},
   {name="Jiayuan Gu", email="jigu@ucsd.edu"},
@@ -14,10 +14,9 @@ authors = [
   {name="Xinsong Lin", email="x8lin@ucsd.edu"},
 ]
 maintainers = [
-  {name="Kolin Guo", email="ruguo@ucsd.edu"},
-  {name="Xinsong Lin", email="x8lin@ucsd.edu"},
+  {name="Albert Khalikov", email="al.ry.ri@gmail.com"},
 ]
-description = "A lightweight motion planning library"
+description = "A lightweight motion planning library (actively maintained fork of MPlib)"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -31,8 +30,6 @@ classifiers=[
   "Natural Language :: English",
   "Framework :: Robot Framework :: Tool",
   "Programming Language :: C++",
-  "Programming Language :: Python :: 3.8",
-  "Programming Language :: Python :: 3.9",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
@@ -40,6 +37,12 @@ classifiers=[
   "Topic :: Software Development :: Libraries :: Python Modules",
   "Topic :: Utilities",
 ]
+
+[project.urls]
+Homepage = "https://github.com/dd114/MPlib2"
+Repository = "https://github.com/dd114/MPlib2"
+Issues = "https://github.com/dd114/MPlib2/issues"
+Upstream = "https://github.com/haosulab/MPlib"
 
 [tool.setuptools-git-versioning]
 enabled = true

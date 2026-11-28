@@ -97,7 +97,6 @@ class CMakeBuild(build_ext):
 
 
 setup(
-    name="mplib",
     packages=find_namespace_packages(include=["mplib*"]),
     package_data={"": ["**/*.pyi"], "mplib": ["py.typed"]},
     ext_modules=[CMakeExtension("mplib.pymp")],
