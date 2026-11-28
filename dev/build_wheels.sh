@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Docker image name to build wheel
-IMGNAME="kolinguo/mplib-build:latest"
+IMGNAME="${MPLIB_BUILD_IMAGE:-ghcr.io/dd114/mplib2-build:manylinux_2_28_x86_64}"
 
 ############################################################
 # Section 0: Bash Error Handling                           #
@@ -69,10 +69,9 @@ build_wheel() {
   docker create --name="$temp_cont_name" \
     "$IMGNAME" \
     bash -c "$BUILD_WHEEL_CMD"
-  docker cp . "${temp_cont_name}:/MPlib"
+  docker cp . "${temp_cont_name}:/workspace"
   docker start -a "$temp_cont_name"
-  docker cp "${temp_cont_name}:/MPlib/wheelhouse" .
-  docker cp "${temp_cont_name}:/MPlib/pybind/docstring" ./pybind
+  docker cp "${temp_cont_name}:/workspace/wheelhouse" .
   docker rm -f "$temp_cont_name"
 }
 
@@ -83,13 +82,13 @@ fi
 
 if [ "$PY_VERSION" == "all" ]; then
   # python3 -m cibuildwheel --platform linux
-  for PY_VERSION in 38 39 310 311 312; do
+  for PY_VERSION in 310 311 312; do
     build_wheel
   done
 else
   # CIBW_BUILD="cp${PY_VERSION}-*" python3 -m cibuildwheel --platform linux
   case "$PY_VERSION" in
-    38|39|310|311|312) ;;
+    310|311|312) ;;
     *)
       echo "Error: Python version($PY_VERSION) not supported" >&2
       exit 4

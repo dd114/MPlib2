@@ -2,6 +2,7 @@ import os
 import shutil
 import subprocess
 import sys
+import sysconfig
 from pathlib import Path
 
 from setuptools import Extension, find_namespace_packages, setup
@@ -30,7 +31,12 @@ class CMakeBuild(build_ext):
         # Can be set with Conda-Build, for example.
         cmake_generator = os.environ.get("CMAKE_GENERATOR", "")
 
-        build_temp = Path(ext.sourcedir) / "build"
+        is_editable = bool(getattr(self, "editable_mode", False) or self.inplace)
+        build_temp = (
+            Path(ext.sourcedir) / "build"
+            if is_editable
+            else Path(self.build_temp).resolve()
+        )
         if not build_temp.exists():
             build_temp.mkdir(parents=True)
 
@@ -40,12 +46,26 @@ class CMakeBuild(build_ext):
             f"-DPYTHON_EXECUTABLE={sys.executable}",
             f"-DCMAKE_BUILD_TYPE={cfg}",  # not used on MSVC, but no harm
         ]
+        if not is_editable:
+            cmake_args.append("-DBUILD_CPP_TESTS=OFF")
 
-        # Ensure active Python/conda environment prefix is in CMAKE_PREFIX_PATH
-        # so CMake finds pybind11, Pinocchio, OMPL, FCL, etc.
+        # Ensure active Python/conda environment prefix and pybind11 CMake dir
+        # are in CMAKE_PREFIX_PATH so CMake finds pybind11 (>=2.13), Pinocchio,
+        # OMPL, FCL, etc.
         prefix_paths = [sys.prefix]
-        if "CONDA_PREFIX" in os.environ and os.environ["CONDA_PREFIX"] not in prefix_paths:
+        if (
+            "CONDA_PREFIX" in os.environ
+            and os.environ["CONDA_PREFIX"] not in prefix_paths
+        ):
             prefix_paths.append(os.environ["CONDA_PREFIX"])
+        try:
+            import pybind11
+
+            pybind11_cmake_dir = pybind11.get_cmake_dir()
+            if pybind11_cmake_dir not in prefix_paths:
+                prefix_paths.append(pybind11_cmake_dir)
+        except ImportError:
+            pass
         if "CMAKE_PREFIX_PATH" in os.environ:
             for p in os.environ["CMAKE_PREFIX_PATH"].split(os.pathsep):
                 if p and p not in prefix_paths:
@@ -85,15 +105,26 @@ class CMakeBuild(build_ext):
 
         extdir.mkdir(parents=True, exist_ok=True)
         pkg_dir = Path(ext.sourcedir) / "mplib"
-        for file in build_temp.glob("pymp*.so"):
-            if file.is_file():
-                dest_ext = extdir / file.name
-                if file.resolve() != dest_ext.resolve():
-                    shutil.copy2(file, dest_ext)
-                if getattr(self, "editable_mode", False) or self.inplace:
-                    dest_pkg = pkg_dir / file.name
-                    if file.resolve() != dest_pkg.resolve():
-                        shutil.copy2(file, dest_pkg)
+        built_ext = build_temp / ext_fullpath.name
+        if not built_ext.is_file():
+            ext_suffix = sysconfig.get_config_var("EXT_SUFFIX") or ".so"
+            candidates = [
+                p for p in build_temp.glob(f"pymp*{ext_suffix}") if p.is_file()
+            ]
+            if not candidates:
+                raise FileNotFoundError(
+                    f"Built extension not found in {build_temp} "
+                    f"(expected {ext_fullpath.name})"
+                )
+            built_ext = candidates[0]
+
+        dest_ext = extdir / built_ext.name
+        if built_ext.resolve() != dest_ext.resolve():
+            shutil.copy2(built_ext, dest_ext)
+        if is_editable:
+            dest_pkg = pkg_dir / built_ext.name
+            if built_ext.resolve() != dest_pkg.resolve():
+                shutil.copy2(built_ext, dest_pkg)
 
 
 setup(

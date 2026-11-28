@@ -1,0 +1,19 @@
+include VERSION
+include LICENSE
+include README.md
+include CMakeLists.txt
+recursive-include CMakeModules *.cmake
+recursive-include include *.h *.hpp
+recursive-include src *.cpp *.h *.hpp
+recursive-include pybind *.cpp *.h *.hpp
+recursive-include mplib *.py *.pyi py.typed
+prune build
+prune dist
+prune wheelhouse
+prune data
+prune tests
+prune docs
+prune docker
+prune dev
+prune third_party
+global-exclude *.pyc *.pyo __pycache__ *.so *.egg-info

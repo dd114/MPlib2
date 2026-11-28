@@ -1,105 +1,184 @@
 name: build-and-publish
 
-# Automatic push/PR triggers are temporarily disabled while migrating the
-# wheel-building Docker image, cibuildwheel config, and publishing targets
-# from upstream haosulab/MPlib to dd114/MPlib2 (Pinocchio 3 / NumPy 2 / mplib2).
 on:
+  push:
+    tags:
+      - "v*"
   workflow_dispatch:
+    inputs:
+      publish_target:
+        description: "Optional package index to publish to after verification"
+        type: choice
+        default: "none"
+        options:
+          - "none"
+          - "testpypi"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  build:
-    runs-on: ${{ matrix.os }}
+  build-wheels:
+    runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest]
-        pyver: [cp38, cp39, cp310, cp311, cp312]
+        pyver: [cp310, cp311, cp312]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          submodules: "true"
-      - name: Build wheels and test
-        uses: pypa/cibuildwheel@v2.16.4
+          fetch-depth: 0
+
+      - name: Build and test wheel with cibuildwheel
+        uses: pypa/cibuildwheel@v4.3.5
         env:
-          CIBW_BUILD: ${{ matrix.pyver }}-*
+          CIBW_BUILD: ${{ matrix.pyver }}-manylinux_x86_64
+
       - name: Upload wheel artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: wheels-${{ matrix.os }}-${{ matrix.pyver }}-${{ strategy.job-index }}
-          path: wheelhouse/*
+          name: wheels-${{ matrix.pyver }}
+          path: wheelhouse/*.whl
 
   build-sdist:
-    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          submodules: "true"
-      - name: Setup python
+          fetch-depth: 0
+
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.10"
-      - name: Install pypa/build
-        run: "python -m pip install build --user"
-      - name: Build a source tarball
-        run: "python -m build --sdist"
-      - name: Upload sdist artifacts
+          python-version: "3.12"
+
+      - name: Install build and twine
+        run: python -m pip install --upgrade build twine
+
+      - name: Build sdist
+        run: python -m build --sdist
+
+      - name: Validate sdist metadata and contents
+        run: |
+          twine check dist/*
+          python - <<'EOF'
+          import glob, tarfile
+
+          tarballs = glob.glob("dist/*.tar.gz")
+          assert len(tarballs) == 1, f"Expected 1 sdist tarball, got {tarballs}"
+          with tarfile.open(tarballs[0], "r:gz") as tf:
+              names = tf.getnames()
+          required = [
+              "VERSION",
+              "LICENSE",
+              "CMakeLists.txt",
+              "include/mplib/planning_world.h",
+              "src/planning_world.cpp",
+              "pybind/pybind.cpp",
+          ]
+          for rel in required:
+              assert any(n.endswith(f"/{rel}") for n in names), f"Missing {rel} in sdist"
+          print(f"Verified sdist {tarballs[0]} ({len(names)} entries)")
+          EOF
+
+      - name: Upload sdist artifact
         uses: actions/upload-artifact@v4
         with:
           name: sdist
-          path: dist/*
+          path: dist/*.tar.gz
 
-  trigger-build-doc:
-    if: github.event_name == 'push'
-    needs: build
+  verify-wheels:
+    needs: [build-wheels]
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["ubuntu:22.04", "ubuntu:24.04"]
+        numpy_spec: ["numpy>=1.26,<2", "numpy>=2"]
     steps:
-    - name: Trigger ReadTheDocs build
-      uses: dfm/rtds-action@v1
-      with:
-        webhook_url: ${{ secrets.RTDS_WEBHOOK_URL }}
-        webhook_token: ${{ secrets.RTDS_WEBHOOK_TOKEN }}
-        commit_ref: ${{ github.ref }}
+      - name: Checkout tests and data
+        uses: actions/checkout@v4
 
-  nightly-release:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/')  # if a commit is pushed
-    needs: [build, build-sdist]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write  # create nightly release
-    steps:
       - name: Download wheel artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: wheels-*
+          path: wheelhouse/
+          merge-multiple: true
+
+      - name: Smoke-test wheel in clean ${{ matrix.image }} (${{ matrix.numpy_spec }})
+        env:
+          NUMPY_SPEC: ${{ matrix.numpy_spec }}
+        run: |
+          docker run --rm \
+            -v "$PWD:/repo:ro" \
+            -e "NUMPY_SPEC=$NUMPY_SPEC" \
+            "${{ matrix.image }}" \
+            bash -euo pipefail -c '
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update -qq
+              apt-get install -y -qq --no-install-recommends python3-venv python3-pip >/dev/null
+              python3 -m venv /tmp/venv
+              /tmp/venv/bin/pip install --upgrade pip >/dev/null
+              PY_TAG=$(/tmp/venv/bin/python -c "import sys; print(f\"cp{sys.version_info.major}{sys.version_info.minor}\")")
+              WHL=$(ls /repo/wheelhouse/mplib2-*-"${PY_TAG}"-*.whl)
+              echo "Testing wheel: $WHL with $NUMPY_SPEC"
+              /tmp/venv/bin/pip install "$WHL" "$NUMPY_SPEC" pytest trimesh
+              /tmp/venv/bin/python -c "import numpy as np, mplib; print(\"mplib2:\", mplib.__version__, \"numpy:\", np.__version__, \"path:\", mplib.__file__)"
+              /tmp/venv/bin/pytest /repo/tests -v
+            '
+
+  publish-testpypi:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.publish_target == 'testpypi') ||
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') &&
+        (contains(github.ref_name, 'a') || contains(github.ref_name, 'b') || contains(github.ref_name, 'rc')))
+    needs: [build-wheels, build-sdist, verify-wheels]
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/mplib2
+    permissions:
+      id-token: write
+    steps:
+      - name: Download all distributions
         uses: actions/download-artifact@v4
         with:
           path: dist/
           merge-multiple: true
-      - name: Update Nightly Release
-        uses: andelf/nightly-release@main
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish to TestPyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          tag_name: nightly
-          name: 'Nightly Release'
-          prerelease: true
-          body: 'MPlib development nightly release. This release is mainly for internal testing. Stable releases are published to pypi https://pypi.org/p/mplib/'
-          files: |
-            dist/*
+          repository-url: https://test.pypi.org/legacy/
+          packages-dir: dist/
 
   publish-pypi:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')  # if a tag is pushed
-    needs: [build, build-sdist]
+    if: >-
+      github.event_name == 'push' &&
+      startsWith(github.ref, 'refs/tags/v') &&
+      !contains(github.ref_name, 'a') &&
+      !contains(github.ref_name, 'b') &&
+      !contains(github.ref_name, 'rc') &&
+      !contains(github.ref_name, 'dev')
+    needs: [build-wheels, build-sdist, verify-wheels]
     runs-on: ubuntu-latest
-    environment: pypi_publish
+    environment:
+      name: pypi
+      url: https://pypi.org/p/mplib2
     permissions:
-      id-token: write  # mandatory for PyPI trusted publishing
+      id-token: write
     steps:
-      - name: Download wheel artifacts
+      - name: Download all distributions
         uses: actions/download-artifact@v4
         with:
           path: dist/
           merge-multiple: true
-      - name: Publish distribution to PyPI
+
+      - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           packages-dir: dist/
