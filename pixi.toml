@@ -29,9 +29,30 @@ orocos-kdl = "*"
 pinocchio = ">=3,<4"
 urdfdom = "*"
 # Runtime Python libraries
-numpy = ">=2"
 pytest = "*"
 trimesh = "*"
 
 [pypi-dependencies]
 mplib2 = { path = "./", editable = true }
+
+[feature.numpy2.dependencies]
+numpy = ">=2"
+
+[feature.numpy1.dependencies]
+numpy = ">=1.26,<2"
+
+[feature.py310.dependencies]
+python = "3.10.*"
+
+[feature.py311.dependencies]
+python = "3.11.*"
+
+[feature.py312.dependencies]
+python = "3.12.*"
+
+[environments]
+default = { features = ["numpy2"], solve-group = "default" }
+py310 = { features = ["py310", "numpy2"] }
+py311 = { features = ["py311", "numpy2"] }
+py312 = { features = ["py312", "numpy2"] }
+py310-np1 = { features = ["py310", "numpy1"] }
