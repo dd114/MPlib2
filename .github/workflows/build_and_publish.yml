@@ -1,11 +1,10 @@
 name: build-and-publish
 
+# Automatic push/PR triggers are temporarily disabled while migrating the
+# wheel-building Docker image, cibuildwheel config, and publishing targets
+# from upstream haosulab/MPlib to dd114/MPlib2 (Pinocchio 3 / NumPy 2 / mplib2).
 on:
-  push:
-    branches: [main]
-    tags: ['v*']
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 jobs:
   build:
