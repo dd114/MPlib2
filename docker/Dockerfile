@@ -52,6 +52,12 @@ RUN wget -q https://archives.boost.io/release/1.88.0/source/boost_1_88_0.tar.bz2
 # -------------------------------------------------------------------------- #
 # Collision Detection: libccd, OctoMap, FCL 0.7.0 (upstream, matching Pixi)
 # -------------------------------------------------------------------------- #
+# manylinux_2_28 ships CMake 4.x, which removed compatibility with projects
+# declaring cmake_minimum_required(< 3.5) such as libccd and older ROS deps.
+# Using ARG applies the policy floor to build-time RUN steps without leaking
+# it into the final container environment.
+ARG CMAKE_POLICY_VERSION_MINIMUM=3.5
+
 RUN git clone --single-branch -b v2.1 --depth 1 https://github.com/danfis/libccd.git && \
     cmake -S libccd -B libccd/build -GNinja \
       -DCMAKE_BUILD_TYPE=Release \
