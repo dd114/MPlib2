@@ -165,6 +165,20 @@ class TestAuditEdgeCases(unittest.TestCase):
         res = self.planner.plan_qpos([goal_7], qpos_7, fix_joint_limits=True)
         self.assertEqual(res["status"], "Success")
 
+    def test_plan_pose_move_group_dimension_clip_shape_mismatch(self):
+        """
+        Verify plan_pose correctly accepts move-group sized current_qpos with
+        fix_joint_limits=True without broadcast shape mismatch.
+        """
+        qpos_7 = np.array([0.0, 0.2, 0.0, -2.6, 0.0, 2.9, 0.8])
+        full_qpos = self.planner.pad_move_group_qpos(qpos_7)
+        self.planner.pinocchio_model.compute_forward_kinematics(full_qpos)
+        ee_idx = self.planner.link_name_2_idx["panda_hand"]
+        target_pose = self.planner.pinocchio_model.get_link_pose(ee_idx)
+        target_pose.p[0] += 0.05
+        res = self.planner.plan_pose(target_pose, qpos_7, fix_joint_limits=True)
+        self.assertEqual(res["status"], "Success")
+
     def test_plan_qpos_single_array_goal_crashes(self):
         """
         Verify plan_qpos seamlessly handles single 1D goal arrays as well as lists of goals.
@@ -409,27 +423,146 @@ class TestAuditEdgeCases(unittest.TestCase):
         convex = Convex(vertices=scaled_vertices, faces=faces)
         self.assertIsNotNone(convex)
 
-    def test_sapien_scaled_convex_mesh_conversion(self):
+    def test_sapien_scaled_mesh_conversion(self):
         """
-        Verify PR #105 scaled mesh support in SAPIEN conversion logic.
+        Verify PR #105 scaled convex and triangle mesh support in
+        SapienPlanningWorld.convert_physx_component without requiring sapien installed.
         """
-        pytest.importorskip("sapien")
-        from mplib.sapien_utils.conversion import SapienPlanningWorld
+        import importlib
+        import sys
+        import types
+        from unittest.mock import patch
 
-        class MockConvexShape:
-            def __init__(self, vertices, triangles, scale):
+        from mplib.collision_detection.fcl import BVHModel, Convex
+
+        sapien_mod = types.ModuleType("sapien")
+        physx_mod = types.ModuleType("sapien.physx")
+
+        class FakeEntity:
+            def __init__(self, name, per_scene_id, pose):
+                self.name = name
+                self.per_scene_id = per_scene_id
+                self.pose = pose
+
+        class FakeScene:
+            pass
+
+        class FakePhysxArticulation:
+            pass
+
+        class FakePhysxArticulationJoint:
+            pass
+
+        class FakePhysxArticulationLinkComponent:
+            pass
+
+        class FakePhysxRigidBaseComponent:
+            def __init__(self, entity, collision_shapes):
+                self.entity = entity
+                self.collision_shapes = collision_shapes
+
+        class FakeBox:
+            pass
+
+        class FakeCapsule:
+            pass
+
+        class FakeCylinder:
+            pass
+
+        class FakePlane:
+            pass
+
+        class FakeSphere:
+            pass
+
+        class FakeConvexMesh:
+            def __init__(self, vertices, triangles, scale=None):
                 self.vertices = vertices
                 self.triangles = triangles
-                self.scale = scale
+                self.local_pose = Pose()
+                if scale is not None:
+                    self.scale = scale
 
-        shape = MockConvexShape(
-            vertices=np.array([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]),
-            triangles=np.array([[0, 1, 0]]),
-            scale=np.array([2.0, 0.5, 3.0]),
+        class FakeTriangleMesh:
+            def __init__(self, vertices, triangles, scale=None):
+                self.vertices = vertices
+                self.triangles = triangles
+                self.local_pose = Pose()
+                if scale is not None:
+                    self.scale = scale
+
+        sapien_mod.Entity = FakeEntity
+        sapien_mod.Scene = FakeScene
+        physx_mod.PhysxArticulation = FakePhysxArticulation
+        physx_mod.PhysxArticulationJoint = FakePhysxArticulationJoint
+        physx_mod.PhysxArticulationLinkComponent = FakePhysxArticulationLinkComponent
+        physx_mod.PhysxCollisionShapeBox = FakeBox
+        physx_mod.PhysxCollisionShapeCapsule = FakeCapsule
+        physx_mod.PhysxCollisionShapeConvexMesh = FakeConvexMesh
+        physx_mod.PhysxCollisionShapeCylinder = FakeCylinder
+        physx_mod.PhysxCollisionShapePlane = FakePlane
+        physx_mod.PhysxCollisionShapeSphere = FakeSphere
+        physx_mod.PhysxCollisionShapeTriangleMesh = FakeTriangleMesh
+        physx_mod.PhysxRigidBaseComponent = FakePhysxRigidBaseComponent
+
+        vertices = np.array([
+            [0.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0],
+            [0.0, 0.0, 1.0],
+        ])
+        triangles = np.array(
+            [[0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3]], dtype=np.int32
         )
-        scaled_verts = shape.vertices * shape.scale
-        expected = np.array([[2.0, 1.0, 9.0], [8.0, 2.5, 18.0]])
-        np.testing.assert_allclose(scaled_verts, expected)
+        scale = np.array([2.0, 0.5, 3.0])
+        expected_vertices = vertices * scale
+
+        sapien_submods = (
+            "mplib.sapien_utils",
+            "mplib.sapien_utils.conversion",
+            "mplib.sapien_utils.urdf_exporter",
+            "mplib.sapien_utils.srdf_exporter",
+        )
+        prev_mods = {m: sys.modules.pop(m, None) for m in sapien_submods}
+        try:
+            with patch.dict(
+                sys.modules,
+                {"sapien": sapien_mod, "sapien.physx": physx_mod},
+            ):
+                conv_mod = importlib.import_module("mplib.sapien_utils.conversion")
+                entity = FakeEntity("scaled_mesh_obj", 7, Pose())
+                comp = FakePhysxRigidBaseComponent(
+                    entity=entity,
+                    collision_shapes=[
+                        FakeConvexMesh(vertices, triangles, scale=scale),
+                        FakeTriangleMesh(vertices, triangles, scale=scale),
+                        FakeConvexMesh(vertices, triangles),
+                    ],
+                )
+                fcl_obj = conv_mod.SapienPlanningWorld.convert_physx_component(comp)
+                self.assertIsNotNone(fcl_obj)
+                self.assertEqual(fcl_obj.name, "scaled_mesh_obj_7")
+                self.assertEqual(len(fcl_obj.shapes), 3)
+
+                convex_geom = fcl_obj.shapes[0].get_collision_geometry()
+                self.assertIsInstance(convex_geom, Convex)
+                np.testing.assert_allclose(
+                    convex_geom.get_vertices(), expected_vertices
+                )
+
+                bvh_geom = fcl_obj.shapes[1].get_collision_geometry()
+                self.assertIsInstance(bvh_geom, BVHModel)
+                np.testing.assert_allclose(bvh_geom.get_vertices(), expected_vertices)
+
+                unscaled_geom = fcl_obj.shapes[2].get_collision_geometry()
+                self.assertIsInstance(unscaled_geom, Convex)
+                np.testing.assert_allclose(unscaled_geom.get_vertices(), vertices)
+        finally:
+            for m, prev in prev_mods.items():
+                sys.modules.pop(m, None)
+                if prev is not None:
+                    sys.modules[m] = prev
 
 
 if __name__ == "__main__":

@@ -9,10 +9,10 @@ Prebuilt Linux wheels are built using the Docker image [`ghcr.io/dd114/mplib2-bu
 To build wheels locally with Docker:
 
 ```bash
-# Build a single Python version (310, 311, or 312)
+# Build a single Python version (310, 311, 312, 313, or 314)
 ./dev/build_wheels.sh --py 312
 
-# Or build all supported Python versions (310, 311, 312)
+# Or build all supported Python versions (310, 311, 312, 313, 314)
 ./dev/build_wheels.sh --py all
 ```
 
@@ -30,15 +30,16 @@ Package versions are derived automatically via [`setuptools-git-versioning`](htt
    git push origin v0.3.1
    ```
 3. Pushing a `v*` tag triggers [`.github/workflows/build_and_publish.yml`](../.github/workflows/build_and_publish.yml):
-   - Builds `cp310`, `cp311`, and `cp312` `manylinux_2_28` `x86_64` wheels with `cibuildwheel` and runs `pytest` inside the build container.
+   - Validates the tag against PEP 440 (`vX.Y.Z[.postN]` for **PyPI**, `vX.Y.Z{a|b|rc}N` or `vX.Y.Z.devN` for **TestPyPI**; unrecognized tags fail fast).
+   - Builds `cp310`–`cp314` `manylinux_2_28` `x86_64` wheels with `cibuildwheel` and runs `pytest` inside the build container.
    - Builds and validates the source distribution (`sdist`) with `twine check`.
-   - Smoke-tests wheels in clean `ubuntu:22.04` and `ubuntu:24.04` containers against both `numpy>=1.26,<2` and `numpy>=2`.
-   - Publishes via PyPI Trusted Publishing: prerelease tags containing `a`, `b`, or `rc` go to **TestPyPI**; release tags go to **PyPI**.
+   - Smoke-tests every built wheel in clean `python:3.10-slim`–`3.14-slim` containers (`numpy>=1.26,<2` on 3.10–3.12 and `numpy>=2` on 3.10–3.14) plus an `ubuntu:22.04` sanity check.
+   - Publishes via PyPI Trusted Publishing.
    - You can also trigger the workflow manually via `workflow_dispatch` with `publish_target: none` or `testpypi`.
 
 ## GitHub Actions Workflows
 
-- **[`ci.yml`](../.github/workflows/ci.yml)** (push/PR to `main`): runs Ruff lint/format checks, builds and validates the `sdist`, and runs the Pixi test matrix (`py310`, `py311`, `py312` on NumPy 2 plus `py310-np1` on NumPy 1.26) along with the C++ `test_articulated_model` binary.
+- **[`ci.yml`](../.github/workflows/ci.yml)** (push/PR to `main`): runs Ruff lint/format checks, builds and validates the `sdist`, and runs the Pixi test matrix (`py310`–`py314` on NumPy 2 plus `py310-np1` on NumPy 1.26) along with the C++ `test_articulated_model` binary.
 - **[`build_docker.yml`](../.github/workflows/build_docker.yml)** (changes to `docker/Dockerfile` or manual dispatch): builds and pushes `ghcr.io/dd114/mplib2-build:manylinux_2_28_x86_64` to GHCR on `main` (build-only on pull requests).
 - **[`build_and_publish.yml`](../.github/workflows/build_and_publish.yml)** (`v*` tags or manual dispatch): builds, verifies, and publishes wheels and `sdist`.
 

@@ -9,6 +9,7 @@
 #include <pybind11/stl.h>
 
 #include "docstring/collision_detection/fcl/fcl.h"
+#include "mplib/collision_detection/fcl/collision_common.h"
 #include "mplib/types.h"
 #include "mplib/utils/pose.h"
 #include "pybind_macros.hpp"
@@ -396,7 +397,9 @@ void build_pyfcl(py::module &m) {
             if (!obj1 || !obj2)
               throw std::invalid_argument("CollisionObject pointers cannot be null");
             DistanceResult result;
-            fcl::distance(obj1, obj2, request, result);
+            const auto safe_request =
+                detail::sanitizeDistanceRequest(obj1, obj2, request);
+            fcl::distance(obj1, obj2, safe_request, result);
             return result;
           },
           py::arg("obj1").none(false), py::arg("obj2").none(false),

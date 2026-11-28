@@ -704,11 +704,11 @@ class Planner:
         if mask is None:
             mask = []
 
+        current_qpos = self.pad_move_group_qpos(current_qpos)
         if fix_joint_limits:
             current_qpos = np.clip(
                 current_qpos, self.joint_limits[:, 0], self.joint_limits[:, 1]
             )
-        current_qpos = self.pad_move_group_qpos(current_qpos)
 
         if wrt_world:
             goal_pose = self._transform_goal_to_wrt_base(goal_pose)

@@ -4,7 +4,19 @@ import unittest
 import numpy as np
 from transforms3d.quaternions import mat2quat
 
-from mplib.collision_detection.fcl import FCLModel
+from mplib import Pose
+from mplib.collision_detection.fcl import (
+    Box,
+    CollisionObject,
+    Convex,
+    DistanceRequest,
+    FCLModel,
+    FCLObject,
+    GJKSolverType,
+    Halfspace,
+    Plane,
+    distance,
+)
 from mplib.kinematics.pinocchio import PinocchioModel
 
 FILE_ABS_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -65,6 +77,64 @@ class TestFCLModel(unittest.TestCase):
         self.model.remove_collision_pairs_from_srdf(PANDA_SPEC["srdf"])
         collisions = self.model.check_self_collision()
         self.assertEqual(len(collisions), 0)
+
+    def test_distance_plane_and_halfspace(self):
+        """
+        Verify distance queries with Plane and Halfspace do not segfault under
+        the default GST_LIBCCD request in fcl.distance() and FCLModel.distance_with().
+        """
+        box_obj = CollisionObject(Box(1, 1, 1), Pose([0, 0, 5.5], [1, 0, 0, 0]))
+        plane_obj = CollisionObject(Plane([0, 0, 1], 0), Pose([0, 0, 0], [1, 0, 0, 0]))
+        halfspace_obj = CollisionObject(
+            Halfspace([0, 0, 1], 0), Pose([0, 0, 0], [1, 0, 0, 0])
+        )
+
+        self.assertAlmostEqual(
+            distance(plane_obj, box_obj, DistanceRequest()).min_distance, 5.0, places=5
+        )
+        self.assertAlmostEqual(
+            distance(box_obj, plane_obj, DistanceRequest()).min_distance, 5.0, places=5
+        )
+        self.assertAlmostEqual(
+            distance(halfspace_obj, box_obj, DistanceRequest()).min_distance,
+            5.0,
+            places=5,
+        )
+
+        ground = FCLObject(
+            "ground",
+            Pose([0, 0, -2.0], [1, 0, 0, 0]),
+            [CollisionObject(Plane([0, 0, 1], 0))],
+            [Pose()],
+        )
+        res = self.model.distance_with(ground)
+        self.assertGreater(res.min_distance, 1.0)
+
+    def test_signed_distance_preserved_for_overlapping_convex(self):
+        """
+        Verify GST_LIBCCD remains intact for bounded shapes so signed distance on
+        overlapping Convex geometries returns a proper negative penetration distance.
+        """
+        vertices = np.array([
+            [0.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0],
+            [0.0, 0.0, 1.0],
+        ])
+        faces = np.array(
+            [[0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3]], dtype=np.int32
+        )
+        obj1 = CollisionObject(Convex(vertices, faces), Pose([0, 0, 0], [1, 0, 0, 0]))
+        obj2 = CollisionObject(
+            Convex(vertices, faces), Pose([0.1, 0.1, 0.1], [1, 0, 0, 0])
+        )
+        req = DistanceRequest(
+            enable_nearest_points=True,
+            enable_signed_distance=True,
+            gjk_solver_type=GJKSolverType.GST_LIBCCD,
+        )
+        res = distance(obj1, obj2, req)
+        self.assertLess(res.min_distance, -0.1)
 
 
 if __name__ == "__main__":

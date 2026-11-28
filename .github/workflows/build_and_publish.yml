@@ -19,15 +19,54 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  classify-release:
+    runs-on: ubuntu-latest
+    outputs:
+      target: ${{ steps.classify.outputs.target }}
+    steps:
+      - name: Classify publish target
+        id: classify
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          DISPATCH_TARGET: ${{ inputs.publish_target }}
+        run: |
+          python3 - <<'EOF'
+          import os, re, sys
+
+          event = os.environ["EVENT_NAME"]
+          if event == "workflow_dispatch":
+              target = os.environ.get("DISPATCH_TARGET") or "none"
+          elif event == "push":
+              tag = os.environ["REF_NAME"]
+              if re.fullmatch(r"v\d+\.\d+\.\d+(\.post\d+)?", tag):
+                  target = "pypi"
+              elif re.fullmatch(r"v\d+\.\d+\.\d+((a|b|rc)\d+|\.dev\d+)", tag):
+                  target = "testpypi"
+              else:
+                  print(
+                      f"Error: Tag '{tag}' does not match supported PEP 440 "
+                      "release (vX.Y.Z[.postN]) or prerelease (vX.Y.Z{a|b|rc}N / vX.Y.Z.devN) format.",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+          else:
+              target = "none"
+
+          print(f"Classified publish target: {target}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"target={target}\n")
+          EOF
+
   build-wheels:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        pyver: [cp310, cp311, cp312]
+        pyver: [cp310, cp311, cp312, cp313, cp314]
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
@@ -37,7 +76,7 @@ jobs:
           CIBW_BUILD: ${{ matrix.pyver }}-manylinux_x86_64
 
       - name: Upload wheel artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: wheels-${{ matrix.pyver }}
           path: wheelhouse/*.whl
@@ -46,12 +85,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -85,7 +124,7 @@ jobs:
           EOF
 
       - name: Upload sdist artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: sdist
           path: dist/*.tar.gz
@@ -96,14 +135,31 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: ["ubuntu:22.04", "ubuntu:24.04"]
-        numpy_spec: ["numpy>=1.26,<2", "numpy>=2"]
+        include:
+          - image: "python:3.10-slim"
+            numpy_spec: "numpy>=1.26,<2"
+          - image: "python:3.10-slim"
+            numpy_spec: "numpy>=2"
+          - image: "python:3.11-slim"
+            numpy_spec: "numpy>=1.26,<2"
+          - image: "python:3.11-slim"
+            numpy_spec: "numpy>=2"
+          - image: "python:3.12-slim"
+            numpy_spec: "numpy>=1.26,<2"
+          - image: "python:3.12-slim"
+            numpy_spec: "numpy>=2"
+          - image: "python:3.13-slim"
+            numpy_spec: "numpy>=2"
+          - image: "python:3.14-slim"
+            numpy_spec: "numpy>=2"
+          - image: "ubuntu:22.04"
+            numpy_spec: "numpy>=2"
     steps:
       - name: Checkout tests and data
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Download wheel artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: wheels-*
           path: wheelhouse/
@@ -118,13 +174,15 @@ jobs:
             -e "NUMPY_SPEC=$NUMPY_SPEC" \
             "${{ matrix.image }}" \
             bash -euo pipefail -c '
-              export DEBIAN_FRONTEND=noninteractive
-              apt-get update -qq
-              apt-get install -y -qq --no-install-recommends python3-venv python3-pip >/dev/null
-              python3 -m venv /tmp/venv
+              if ! python3 -m venv /tmp/venv 2>/dev/null; then
+                export DEBIAN_FRONTEND=noninteractive
+                apt-get update -qq
+                apt-get install -y -qq --no-install-recommends python3-venv python3-pip >/dev/null
+                python3 -m venv /tmp/venv
+              fi
               /tmp/venv/bin/pip install --upgrade pip >/dev/null
               PY_TAG=$(/tmp/venv/bin/python -c "import sys; print(f\"cp{sys.version_info.major}{sys.version_info.minor}\")")
-              WHL=$(ls /repo/wheelhouse/mplib2-*-"${PY_TAG}"-*.whl)
+              WHL=$(ls /repo/wheelhouse/mplib2-*-"${PY_TAG}"-"${PY_TAG}"-*.whl)
               echo "Testing wheel: $WHL with $NUMPY_SPEC"
               /tmp/venv/bin/pip install "$WHL" "$NUMPY_SPEC" pytest trimesh
               /tmp/venv/bin/python -c "import numpy as np, mplib; print(\"mplib2:\", mplib.__version__, \"numpy:\", np.__version__, \"path:\", mplib.__file__)"
@@ -132,11 +190,8 @@ jobs:
             '
 
   publish-testpypi:
-    if: >-
-      (github.event_name == 'workflow_dispatch' && inputs.publish_target == 'testpypi') ||
-      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') &&
-        (contains(github.ref_name, 'a') || contains(github.ref_name, 'b') || contains(github.ref_name, 'rc')))
-    needs: [build-wheels, build-sdist, verify-wheels]
+    if: needs.classify-release.outputs.target == 'testpypi'
+    needs: [classify-release, build-wheels, build-sdist, verify-wheels]
     runs-on: ubuntu-latest
     environment:
       name: testpypi
@@ -145,7 +200,7 @@ jobs:
       id-token: write
     steps:
       - name: Download all distributions
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: dist/
           merge-multiple: true
@@ -157,14 +212,8 @@ jobs:
           packages-dir: dist/
 
   publish-pypi:
-    if: >-
-      github.event_name == 'push' &&
-      startsWith(github.ref, 'refs/tags/v') &&
-      !contains(github.ref_name, 'a') &&
-      !contains(github.ref_name, 'b') &&
-      !contains(github.ref_name, 'rc') &&
-      !contains(github.ref_name, 'dev')
-    needs: [build-wheels, build-sdist, verify-wheels]
+    if: needs.classify-release.outputs.target == 'pypi'
+    needs: [classify-release, build-wheels, build-sdist, verify-wheels]
     runs-on: ubuntu-latest
     environment:
       name: pypi
@@ -173,7 +222,7 @@ jobs:
       id-token: write
     steps:
       - name: Download all distributions
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: dist/
           merge-multiple: true

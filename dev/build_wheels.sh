@@ -57,7 +57,7 @@ done
 # Actual function to build wheel
 build_wheel() {
   BUILD_WHEEL_CMD="\
-    export PATH=\"\$(find /opt/python -name \"cp${PY_VERSION}*\")/bin:\${PATH}\" \
+    export PATH=\"\$(find /opt/python -maxdepth 1 -name \"cp${PY_VERSION}-cp${PY_VERSION}\")/bin:\${PATH}\" \
     && rm -rf build dist/* wheelhouse/* \
     && git config --global --add safe.directory '*' \
     && python3 -m build --wheel \
@@ -82,13 +82,13 @@ fi
 
 if [ "$PY_VERSION" == "all" ]; then
   # python3 -m cibuildwheel --platform linux
-  for PY_VERSION in 310 311 312; do
+  for PY_VERSION in 310 311 312 313 314; do
     build_wheel
   done
 else
   # CIBW_BUILD="cp${PY_VERSION}-*" python3 -m cibuildwheel --platform linux
   case "$PY_VERSION" in
-    310|311|312) ;;
+    310|311|312|313|314) ;;
     *)
       echo "Error: Python version($PY_VERSION) not supported" >&2
       exit 4
