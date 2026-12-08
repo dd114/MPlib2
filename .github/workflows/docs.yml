@@ -1,0 +1,65 @@
+name: docs
+
+on:
+  push:
+    branches: [main]
+    paths: &docs-paths
+      - "docs/**"
+      - "mplib/**"
+      - "pybind/**"
+      - "README.md"
+      - "pixi.toml"
+      - ".github/workflows/docs.yml"
+  pull_request:
+    branches: [main]
+    paths: *docs-paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Setup Pixi (py312)
+        uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          environments: py312
+          locked: false
+
+      - name: Build Sphinx HTML
+        run: |
+          pixi run -e py312 python -m pip install -r docs/requirements.txt
+          pixi run -e py312 sphinx-build -b html docs/source docs/build/html
+          test -f docs/build/html/sitemap.xml
+
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs/build/html
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

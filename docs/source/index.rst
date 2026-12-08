@@ -1,18 +1,26 @@
-.. mplib documentation master file, created by
-   sphinx-quickstart on Fri Jan 19 09:35:13 2024.
-   You can adapt this file completely to your liking, but it should at least
-   contain the root `toctree` directive.
+:og:description: MPlib2 (mplib2) is a lightweight, ROS-free Python robot motion planning library: IK, collision checking, OMPL planning, and TOPP-RA for Python 3.10-3.14 and NumPy 2.
+
+.. meta::
+   :description: MPlib2 (mplib2) is a lightweight, ROS-free Python robot motion planning library: IK, collision checking, OMPL planning, and TOPP-RA for Python 3.10-3.14 and NumPy 2.
 
 .. include:: ../../README.md
    :parser: myst_parser.sphinx_
 
-Examples
------------
+Migrating from mplib
+--------------------
 
 .. toctree::
    :maxdepth: 1
 
-   ../tutorials/examples
+   migration_troubleshooting
+
+Examples & Tutorials
+--------------------
+
+.. toctree::
+   :maxdepth: 1
+
+   tutorials/examples
 
 API Reference
 -------------

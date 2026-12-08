@@ -41,6 +41,9 @@ imgui.ini
 **/*_package_keyword_replaced.urdf
 dev/drake
 dev/pybind11_mkdoc
+# Sphinx build output
+docs/build/
+
 # pixi environments
 .pixi/*
 !.pixi/config.toml

@@ -42,6 +42,7 @@ Package versions are derived automatically via [`setuptools-git-versioning`](htt
 - **[`ci.yml`](../.github/workflows/ci.yml)** (push/PR to `main`): runs Ruff lint/format checks, builds and validates the `sdist`, and runs the Pixi test matrix (`py310`–`py314` on NumPy 2 plus `py310-np1` on NumPy 1.26) along with the C++ `test_articulated_model` binary.
 - **[`build_docker.yml`](../.github/workflows/build_docker.yml)** (changes to `docker/Dockerfile` or manual dispatch): builds and pushes `ghcr.io/dd114/mplib2-build:manylinux_2_28_x86_64` to GHCR on `main` (build-only on pull requests).
 - **[`build_and_publish.yml`](../.github/workflows/build_and_publish.yml)** (`v*` tags or manual dispatch): builds, verifies, and publishes wheels and `sdist`.
+- **[`docs.yml`](../.github/workflows/docs.yml)** (docs/API changes on `main`, PRs, or manual dispatch): builds the Sphinx docs with Pixi and deploys them to GitHub Pages (`https://dd114.github.io/MPlib2/`). Build locally with `pixi run python -m pip install -r docs/requirements.txt && pixi run sphinx-build -b html docs/source docs/build/html`.
 
 ## Editor Setup
 

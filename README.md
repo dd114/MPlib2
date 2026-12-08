@@ -1,10 +1,11 @@
-# MPlib2: a Lightweight Motion Planning Library
+# MPlib2 (`mplib2`): Lightweight Python Robot Motion Planning Library
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/dd114/MPlib2/main/docs/demo.gif">
+  <img src="https://raw.githubusercontent.com/dd114/MPlib2/main/docs/demo.gif" alt="MPlib2 robot motion planning demo">
 </p>
 
 [![PyPI](https://img.shields.io/pypi/v/mplib2)](https://pypi.org/project/mplib2/)
+[![Docs](https://img.shields.io/badge/docs-dd114.github.io%2FMPlib2-blue)](https://dd114.github.io/MPlib2/)
 [![GitHub Release](https://img.shields.io/github/v/release/dd114/MPlib2)](https://github.com/dd114/MPlib2/releases)
 [![CI](https://github.com/dd114/MPlib2/actions/workflows/ci.yml/badge.svg)](https://github.com/dd114/MPlib2/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/pypi/pyversions/mplib2)](https://pypi.org/project/mplib2/)
@@ -23,7 +24,7 @@ MPlib2 is an actively maintained standalone fork of [MPlib](https://github.com/h
 | Prebuilt wheels | `manylinux2014` (`x86_64`) | `manylinux_2_28` (`x86_64`, CPython 3.10–3.14) |
 | Notable fixes | — | Read-only `Pose.q`, base-pose `AttachedBody`, OMPL/planner/IK/FCL fixes, scaled SAPIEN meshes |
 
-See [CHANGELOG.md](CHANGELOG.md) for the full list of behavior changes and fixes when migrating from upstream `mplib`.
+See [CHANGELOG.md](https://github.com/dd114/MPlib2/blob/main/CHANGELOG.md) and the [Migration & Troubleshooting Guide](https://dd114.github.io/MPlib2/migration_troubleshooting.html) for behavior changes and fixes when upgrading from upstream `mplib`.
 
 ## Installation
 
@@ -176,7 +177,8 @@ if result["status"] == "Success":
 
 ## Documentation, Contributing & Attribution
 
-- **Changelog & migration notes:** [CHANGELOG.md](CHANGELOG.md)
-- **Contributing guide:** [CONTRIBUTING.md](CONTRIBUTING.md)
-- **Upstream API reference and tutorials** (applicable to the `mplib` Python API): [motion-planning-lib.readthedocs.io](https://motion-planning-lib.readthedocs.io/latest/tutorials/getting_started.html)
-- **Attribution & Citing:** MPlib was originally created by Hao Su's Lab, UC San Diego ([haosulab/MPlib](https://github.com/haosulab/MPlib)); MPlib2 is maintained at [dd114/MPlib2](https://github.com/dd114/MPlib2) under the MIT License. If you use this software in research, please cite the original MPlib authors (see [CITATION.cff](CITATION.cff)) and optionally mention the MPlib2 fork.
+- **Documentation & API reference:** [dd114.github.io/MPlib2](https://dd114.github.io/MPlib2/)
+- **Migration & troubleshooting (Python 3.12–3.14 / NumPy 2):** [Migration Guide](https://dd114.github.io/MPlib2/migration_troubleshooting.html)
+- **Changelog:** [CHANGELOG.md](https://github.com/dd114/MPlib2/blob/main/CHANGELOG.md)
+- **Contributing guide:** [CONTRIBUTING.md](https://github.com/dd114/MPlib2/blob/main/CONTRIBUTING.md)
+- **Attribution & Citing:** MPlib was originally created by Hao Su's Lab, UC San Diego ([haosulab/MPlib](https://github.com/haosulab/MPlib)); MPlib2 is maintained at [dd114/MPlib2](https://github.com/dd114/MPlib2) under the MIT License. If you use this software in research, please cite the original MPlib authors (see [CITATION.cff](https://github.com/dd114/MPlib2/blob/main/CITATION.cff)) and optionally mention the MPlib2 fork.

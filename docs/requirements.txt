@@ -1,5 +1,6 @@
-myst-parser
+sphinx>=7.2
 furo
+myst-parser
 sphinx-copybutton
 sphinxext-opengraph
-sapien~=3.0.0.dev
+sphinx-sitemap
