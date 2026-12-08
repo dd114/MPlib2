@@ -4,6 +4,19 @@ All notable changes to MPlib2 are documented in this file.
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-08
+
+Documentation, onboarding, and packaging polish release making `mplib2` easy to try without SAPIEN or cloning the repository, and publishing official GitHub Pages documentation.
+
+### Documentation & examples
+- **GitHub Pages documentation:** Added Sphinx HTML build and GitHub Pages deployment workflow ([`dd114.github.io/MPlib2`](https://dd114.github.io/MPlib2/)) with Furo theme, copy buttons, OpenGraph metadata, `sitemap.xml`, and a dedicated [Migration & Troubleshooting Guide](https://dd114.github.io/MPlib2/migration_troubleshooting.html) for upgrading from upstream `mplib`.
+- **Zero-clone MuJoCo + `robot_descriptions` example:** Added `examples/mujoco_panda_planning.py` and the [MuJoCo Quickstart tutorial](https://dd114.github.io/MPlib2/tutorials/mujoco_quickstart.html) demonstrating Franka Panda obstacle-avoidance planning and headless/interactive MuJoCo rendering without SAPIEN or cloning the repository.
+- **1-click Google Colab quickstart:** Added `examples/colab_quickstart.ipynb` and an **Open in Colab** badge so macOS and Windows users can try prebuilt Linux `x86_64` wheels directly in the browser.
+- **README & asset polish:** Compressed `docs/demo.gif` from 11.4 MB to 1.8 MB (15 fps, 480Ã—360), replaced the repo-clone Panda snippet in `README.md` with a zero-clone `robot_descriptions` snippet, and switched README links to full URLs for PyPI rendering.
+
+### Packaging & metadata
+- Updated `pyproject.toml` description, keywords (including `mujoco`), and project URLs (`Documentation`, `Changelog`, `Issues`, `Upstream`), and updated `CITATION.cff` attribution notes.
+
 ## [0.3.1] - 2026-11-29
 
 Maintenance release adding Python 3.13 and 3.14 support, targeted bug fixes, CI/release workflow hardening, and an out-of-the-box README quickstart.
@@ -43,6 +56,7 @@ Prebuilt wheels are published for Linux `x86_64` (`manylinux_2_28`, Python 3.10â
 - `libclang` is no longer required when building from source.
 - Type stubs (`mplib.pymp`) are included in wheels and source distributions.
 
-[Unreleased]: https://github.com/dd114/MPlib2/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/dd114/MPlib2/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/dd114/MPlib2/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/dd114/MPlib2/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/dd114/MPlib2/compare/5225ea5...v0.3.0
