@@ -16,19 +16,34 @@ authors = [
 maintainers = [
   {name="Albert Khalikov", email="al.ry.ri@gmail.com"},
 ]
-description = "A lightweight motion planning library (actively maintained fork of MPlib)"
+description = "Lightweight Python robot motion planning library without ROS (IK, OMPL, FCL, Pinocchio 3, TOPP-RA; actively maintained MPlib fork)"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-keywords = ["robotics", "motion planning"]
+keywords = [
+  "robotics",
+  "motion-planning",
+  "mplib",
+  "mplib2",
+  "inverse-kinematics",
+  "ompl",
+  "pinocchio",
+  "fcl",
+  "collision-detection",
+  "trajectory-planning",
+  "toppra",
+  "urdf",
+  "sapien",
+  "maniskill",
+]
 classifiers=[
+  "Development Status :: 4 - Beta",
   "Operating System :: POSIX :: Linux",
   "Intended Audience :: Developers",
   "Intended Audience :: Education",
   "Intended Audience :: Other Audience",
   "Intended Audience :: Science/Research",
   "Natural Language :: English",
-  "Framework :: Robot Framework :: Tool",
   "Programming Language :: C++",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
@@ -36,13 +51,16 @@ classifiers=[
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
   "Topic :: Education",
+  "Topic :: Scientific/Engineering",
   "Topic :: Software Development :: Libraries :: Python Modules",
   "Topic :: Utilities",
 ]
 
 [project.urls]
 Homepage = "https://github.com/dd114/MPlib2"
+Documentation = "https://dd114.github.io/MPlib2/"
 Repository = "https://github.com/dd114/MPlib2"
+Changelog = "https://github.com/dd114/MPlib2/blob/main/CHANGELOG.md"
 Issues = "https://github.com/dd114/MPlib2/issues"
 Upstream = "https://github.com/haosulab/MPlib"
 

@@ -4,8 +4,10 @@
 cff-version: 1.2.0
 title: 'MPlib: a Lightweight Motion Planning Library'
 message: >-
-  If you use this software, please cite it using the
-  metadata from this file.
+  MPlib2 (https://github.com/dd114/MPlib2) is a maintained fork of MPlib.
+  If you use this software in research, please cite the original MPlib
+  authors using the metadata from this file and optionally mention the
+  MPlib2 fork.
 type: software
 authors:
   - given-names: Runlin (Kolin)
