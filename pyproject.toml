@@ -33,6 +33,7 @@ keywords = [
   "trajectory-planning",
   "toppra",
   "urdf",
+  "mujoco",
   "sapien",
   "maniskill",
 ]

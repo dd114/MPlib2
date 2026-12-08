@@ -3,6 +3,7 @@ Motion Planning Examples
 
 .. toctree::
     getting_started
+    mujoco_quickstart
     plan_a_path
     inverse_kinematics
     collision_avoidance

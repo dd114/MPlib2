@@ -19,6 +19,7 @@ stubs/
 # ipython/jupyter notebooks
 notebooks/
 *.ipynb
+!examples/*.ipynb
 **/.ipynb_checkpoints/
 
 # Editor temporaries
