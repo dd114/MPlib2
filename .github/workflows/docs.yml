@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths: &docs-paths
       - "docs/**"
+      - "examples/**"
       - "mplib/**"
       - "pybind/**"
       - "README.md"

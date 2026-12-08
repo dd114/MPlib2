@@ -6,6 +6,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/mplib2)](https://pypi.org/project/mplib2/)
 [![Docs](https://img.shields.io/badge/docs-dd114.github.io%2FMPlib2-blue)](https://dd114.github.io/MPlib2/)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/dd114/MPlib2/blob/main/examples/colab_quickstart.ipynb)
 [![GitHub Release](https://img.shields.io/github/v/release/dd114/MPlib2)](https://github.com/dd114/MPlib2/releases)
 [![CI](https://github.com/dd114/MPlib2/actions/workflows/ci.yml/badge.svg)](https://github.com/dd114/MPlib2/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/pypi/pyversions/mplib2)](https://pypi.org/project/mplib2/)
@@ -36,7 +37,7 @@ The PyPI distribution name is `mplib2`, while the Python import module remains `
 pip install mplib2
 ```
 
-**Supported platforms:** Prebuilt wheels are published for Linux `x86_64` (`manylinux_2_28`, Python 3.10–3.14). On other platforms or Python versions, build from source using the instructions below.
+**Supported platforms:** Prebuilt wheels are published for Linux `x86_64` (`manylinux_2_28`, Python 3.10–3.14). On macOS, Windows, or other architectures, you can try `mplib2` in the browser via the [Google Colab quickstart](https://colab.research.google.com/github/dd114/MPlib2/blob/main/examples/colab_quickstart.ipynb) (Linux `x86_64` runtime with prebuilt wheels) or build from source using the instructions below.
 
 > **Note (migrating from upstream `mplib`)**: Because `mplib2` provides the `mplib` Python module as a drop-in replacement, it cannot coexist with upstream `mplib` in the same environment. Uninstall upstream `mplib` first to avoid package shadowing:
 > ```bash
@@ -137,43 +138,48 @@ with tempfile.TemporaryDirectory() as tmp:
         print(f"Duration: {result['duration']:.2f} s, Waypoints: {len(result['position'])}")
 ```
 
-### Example with a Full Robot Model (Franka Panda)
+### Full Robot Model without Cloning (`robot_descriptions` + MuJoCo)
 
-If you have cloned this repository (which includes the Franka Panda URDF, SRDF, and meshes under `data/panda/` — not bundled in the PyPI wheel), you can load it directly:
+To plan with a 7-DoF Franka Emika Panda without cloning this repository or installing SAPIEN, install `pip install mplib2 robot_descriptions`:
 
 ```python
+import os
+from pathlib import Path
 import numpy as np
+from robot_descriptions import panda_description
 import mplib
 
-# Initialize planner for Franka Emika Panda arm
-planner = mplib.Planner(
-    urdf="data/panda/panda.urdf",
-    srdf="data/panda/panda.srdf",
-    move_group="panda_hand",
+# MPlib's FCLModel resolves mesh paths relative to the URDF directory, so
+# replace `package://` with a relative prefix rather than an absolute path.
+rel_prefix = (
+    os.path.relpath(
+        Path(panda_description.REPOSITORY_PATH).parent,
+        Path(panda_description.URDF_PATH).parent,
+    )
+    + "/"
 )
 
-# Set initial joint configuration (7 arm joints + 2 gripper fingers)
-start_qpos = np.array([0.0, 0.2, 0.0, -2.6, 0.0, 2.9, 0.8, 0.02, 0.02])
-planner.robot.set_qpos(start_qpos, full=True)
+# Pass panda_description.SRDF_PATH to skip slow SRDF collision-pair sampling
+planner = mplib.Planner(
+    urdf=panda_description.URDF_PATH,
+    srdf=panda_description.SRDF_PATH,
+    move_group="panda_hand",
+    new_package_keyword=rel_prefix,
+)
 
-# Forward Kinematics: compute end-effector pose
+start_qpos = np.array([0.0, -0.785, 0.0, -2.356, 0.0, 1.571, 0.785, 0.04, 0.04])
 planner.pinocchio_model.compute_forward_kinematics(start_qpos)
-ee_idx = planner.link_name_2_idx["panda_hand"]
-target_pose = planner.pinocchio_model.get_link_pose(ee_idx)
-
-# Inverse Kinematics: solve for joint angles matching target pose
-status, ik_qpos = planner.IK(target_pose, start_qpos, return_closest=True)
-if status == "Success":
-    print("IK Solution found:", ik_qpos[:7])
-
-# Motion Planning: plan collision-free trajectory to target pose
+target_pose = planner.pinocchio_model.get_link_pose(
+    planner.link_name_2_idx["panda_hand"]
+)
 target_pose.p[0] += 0.1  # Translate 10 cm in X
-result = planner.plan_pose(target_pose, start_qpos)
 
+result = planner.plan_pose(target_pose, start_qpos)
 if result["status"] == "Success":
-    print(f"Planned trajectory duration: {result['duration']:.2f} s")
-    print(f"Waypoints: {len(result['position'])}")
+    print(f"Duration: {result['duration']:.2f} s, Waypoints: {len(result['position'])}")
 ```
+
+For a complete obstacle-avoidance demo rendered with MuJoCo, see [examples/mujoco_panda_planning.py](https://github.com/dd114/MPlib2/blob/main/examples/mujoco_panda_planning.py), the [MuJoCo Quickstart tutorial](https://dd114.github.io/MPlib2/tutorials/mujoco_quickstart.html), or run it directly in [Google Colab](https://colab.research.google.com/github/dd114/MPlib2/blob/main/examples/colab_quickstart.ipynb).
 
 ## Documentation, Contributing & Attribution
 
